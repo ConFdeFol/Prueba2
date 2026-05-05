@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Entrevista IPE - Sector Audiovisual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .office-bg { background-color: #f3f4f6; background-image: radial-gradient(#d1d5db 1px, transparent 1px); background-size: 20px 20px; }
+    </style>
+</head>
+<body class="office-bg min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="max-w-2xl w-full bg-white rounded-lg shadow-2xl border border-gray-300 overflow-hidden">
+        <!-- Encabezado de la Sala -->
+        <div class="bg-slate-800 text-white p-4 flex justify-between items-center">
+            <h1 class="font-semibold uppercase tracking-wider text-sm">Sala de Entrevistas 04 - Dpto. RRHH</h1>
+            <span id="progress" class="text-xs bg-slate-700 px-2 py-1 rounded">Pregunta 1/10</span>
+        </div>
+
+        <div id="game-container" class="p-8">
+            <!-- Entrevistador -->
+            <div class="flex flex-col items-center mb-8">
+                <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center border-4 border-slate-300 mb-4">
+                    <svg class="w-16 h-16 text-slate-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <div id="bubble" class="relative bg-slate-100 p-4 rounded-lg border border-slate-200 text-gray-800 italic text-center w-full">
+                    <p id="question-text">Bienvenido/a. Para empezar, cuéntame: ¿Por qué deberíamos contratarte a ti y no a otro técnico del ciclo?</p>
+                </div>
+            </div>
+
+            <!-- Opciones -->
+            <div id="options-container" class="space-y-3">
+                <!-- Se generan por JS -->
+            </div>
+
+            <!-- Feedback (Oculto inicialmente) -->
+            <div id="feedback-container" class="hidden mt-6 p-4 rounded-md border text-sm">
+                <p id="feedback-text"></p>
+                <button onclick="nextQuestion()" class="mt-4 w-full bg-slate-800 text-white py-2 rounded hover:bg-slate-700 transition">Siguiente pregunta</button>
+            </div>
+        </div>
+
+        <!-- Informe Final (Oculto inicialmente) -->
+        <div id="report-container" class="hidden p-8 text-center">
+            <h2 class="text-2xl font-bold mb-4">Informe de Evaluación</h2>
+            <div id="result-status" class="text-4xl font-black mb-4"></div>
+            <p id="result-desc" class="text-gray-600 mb-6"></p>
+            <button onclick="location.reload()" class="bg-blue-600 text-white px-6 py-2 rounded">Reiniciar Simulacro</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "¿Por qué deberíamos contratarte a ti y no a otros candidatos?",
+                options: [
+                    { t: "Porque soy el mejor y no tengo errores.", s: "mala", f: "La arrogancia muestra falta de autocrítica y capacidad de aprendizaje.", p: 0 },
+                    { t: "No lo sé, supongo que porque necesito el trabajo.", s: "pobre", f: "Falta de motivación profesional. La empresa busca valor, no caridad.", p: 2 },
+                    { t: "Por mi capacidad de adaptación técnica y mi compromiso con la calidad del producto final.", s: "profesional", f: "Excelente. Destacas competencias transversales valoradas en el sector audiovisual.", p: 10 }
+                ]
+            },
+            {
+                q: "¿Cómo reaccionas si un equipo de sonido falla justo antes de un evento directo?",
+                options: [
+                    { t: "Me pongo nervioso y espero a que el jefe me diga qué hacer.", s: "pobre", f: "En producción directa se requiere proactividad y resolución técnica.", p: 1 },
+                    { t: "Culpo al técnico de montaje que estuvo antes que yo.", s: "mala", f: "Echar balones fuera destruye el clima laboral. Fatal.", p: 0 },
+                    { t: "Aplico el protocolo de contingencia y busco una ruta de señal alternativa de inmediato.", s: "profesional", f: "Correcto. El temple y la resolución técnica son críticos en este perfil.", p: 10 }
+                ]
+            },
+            {
+                q: "¿Cuáles son tus mayores puntos débiles?",
+                options: [
+                    { t: "Soy demasiado perfeccionista, no tengo defectos reales.", s: "mala", f: "Respuesta cliché que denota falta de honestidad.", p: 1 },
+                    { t: "A veces me cuesta delegar, pero estoy usando herramientas de gestión para mejorarlo.", s: "profesional", f: "Bien. Identificas un área real y aportas la solución que estás aplicando.", p: 10 },
+                    { t: "Me distraigo mucho con el móvil y me cuesta madrugar.", s: "pobre", f: "Demasiada sinceridad en aspectos que afectan directamente a la productividad.", p: 0 }
+                ]
+            },
+            {
+                q: "Un cliente te pide un cambio en la edición de vídeo que técnicamente es incorrecto. ¿Qué haces?",
+                options: [
+                    { t: "Le digo que no tiene ni idea y que yo soy el profesional.", s: "mala", f: "Falta de diplomacia. El cliente debe ser asesorado, no atacado.", p: 0 },
+                    { t: "Lo hago sin decir nada, aunque quede mal.", s: "pobre", f: "Tu nombre va en el crédito. Debes velar por la calidad técnica.", p: 3 },
+                    { t: "Le explico las razones técnicas del error y le propongo una alternativa visualmente mejor.", s: "profesional", f: "Asertividad profesional. Asesoras al cliente manteniendo el estándar de calidad.", p: 10 }
+                ]
+            },
+            {
+                q: "¿Cómo te ves dentro de 5 años?",
+                options: [
+                    { t: "Con mi propia productora, haciéndoos la competencia.", s: "mala", f: "Demasiado agresivo. Sugiere que usarás a la empresa solo como trampolín inmediato.", p: 2 },
+                    { t: "No lo he pensado, vivo el día a día.", s: "pobre", f: "Muestra falta de ambición y planificación de carrera.", p: 3 },
+                    { t: "Especializado como jefe de sonido y aportando valor en proyectos de mayor envergadura.", s: "profesional", f: "Muestra proyección y deseo de crecimiento dentro del sector.", p: 10 }
+                ]
+            },
+            {
+                q: "¿Prefieres trabajar solo o en equipo?",
+                options: [
+                    { t: "Solo, así nadie me molesta ni estropea mi flujo de trabajo.", s: "mala", f: "En el sector audiovisual el trabajo es 100% colaborativo.", p: 0 },
+                    { t: "Me es indiferente, hago lo que me manden.", s: "pobre", f: "Muestra falta de actitud e iniciativa.", p: 4 },
+                    { t: "Disfruto del equipo porque la sinergia mejora el resultado creativo y técnico.", s: "profesional", f: "La respuesta ideal para un entorno de producción.", p: 10 }
+                ]
+            },
+            {
+                q: "Si detectas que un compañero está robando material del almacén, ¿qué haces?",
+                options: [
+                    { t: "Le pido una parte para no decir nada.", s: "mala", f: "Complicidad en un delito. Despido fulminante.", p: 0 },
+                    { t: "No es mi problema, yo vengo aquí a realizar mis funciones.", s: "pobre", f: "La falta de ética profesional afecta a la sostenibilidad de la empresa.", p: 2 },
+                    { t: "Informo a mi superior por los canales oficiales de la empresa.", s: "profesional", f: "Integridad y cumplimiento del código ético laboral.", p: 10 }
+                ]
+            },
+            {
+                q: "¿Qué haces si recibes una crítica dura sobre un montaje tuyo?",
+                options: [
+                    { t: "Analizo los puntos técnicos de la crítica para mejorar el corte final.", s: "profesional", f: "Capacidad de aprendizaje y madurez profesional.", p: 10 },
+                    { t: "Me pongo a la defensiva y justifico cada fotograma.", s: "mala", f: "Dificultad para recibir feedback, esencial en el mundo creativo.", p: 1 },
+                    { t: "Me desmotivo y pierdo el interés en el proyecto.", s: "pobre", f: "Falta de resiliencia laboral.", p: 2 }
+                ]
+            },
+            {
+                q: "¿Qué sabes de nuestra productora/empresa?",
+                options: [
+                    { t: "Que pagáis a tiempo y estáis cerca de mi casa.", s: "pobre", f: "Muestra interés solo por beneficios personales, no por el proyecto.", p: 2 },
+                    { t: "He visto sus últimos eventos y me impresiona su diseño de iluminación.", s: "profesional", f: "Demuestra que te has preparado la entrevista e investigado la empresa.", p: 10 },
+                    { t: "La verdad es que he echado el CV en tantos sitios que no me acuerdo.", s: "mala", f: "Imagen de total desinterés y falta de profesionalidad.", p: 0 }
+                ]
+            },
+            {
+                q: "¿Tienes alguna pregunta para nosotros?",
+                options: [
+                    { t: "No, me ha quedado todo claro.", s: "pobre", f: "Muestra falta de curiosidad o iniciativa.", p: 3 },
+                    { t: "¿Cuándo se cobra y cuántos días de vacaciones tendré?", s: "mala", f: "Preguntas lícitas, pero hacerlas como prioridad única da mala impresión inicial.", p: 1 },
+                    { t: "¿Qué posibilidades de formación continua existen para las nuevas consolas digitales?", s: "profesional", f: "Excelente. Muestra hambre de conocimiento técnico y compromiso.", p: 10 }
+                ]
+            }
+        ];
+
+        let currentStep = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            const q = questions[currentStep];
+            document.getElementById('progress').innerText = `Pregunta ${currentStep + 1}/${questions.length}`;
+            document.getElementById('question-text').innerText = q.q;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 border border-gray-300 rounded-md hover:bg-slate-50 hover:border-slate-400 transition text-sm";
+                btn.innerText = opt.t;
+                btn.onclick = () => selectOption(index);
+                container.appendChild(btn);
+            });
+            document.getElementById('feedback-container').classList.add('hidden');
+            container.classList.remove('hidden');
+        }
+
+        function selectOption(index) {
+            const opt = questions[currentStep].options[index];
+            score += opt.p;
+            
+            const feedbackBox = document.getElementById('feedback-container');
+            const feedbackText = document.getElementById('feedback-text');
+            
+            feedbackBox.classList.remove('hidden', 'bg-green-50', 'bg-red-50', 'bg-yellow-50', 'border-green-200', 'border-red-200', 'border-yellow-200');
+            
+            if(opt.s === 'profesional') {
+                feedbackBox.classList.add('bg-green-50', 'border-green-200', 'text-green-800');
+            } else if(opt.s === 'pobre') {
+                feedbackBox.classList.add('bg-yellow-50', 'border-yellow-200', 'text-yellow-800');
+            } else {
+                feedbackBox.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+            }
+
+            feedbackText.innerHTML = `<strong>Feedback:</strong> ${opt.f}`;
+            document.getElementById('options-container').classList.add('hidden');
+        }
+
+        function nextQuestion() {
+            currentStep++;
+            if(currentStep < questions.length) {
+                loadQuestion();
+            } else {
+                showReport();
+            }
+        }
+
+        function showReport() {
+            document.getElementById('game-container').classList.add('hidden');
+            const report = document.getElementById('report-container');
+            const status = document.getElementById('result-status');
+            const desc = document.getElementById('result-desc');
+            report.classList.remove('hidden');
+
+            const finalScore = (score / (questions.length * 10)) * 10;
+            
+            if(finalScore >= 7) {
+                status.innerText = "APTO / CONTRATADO";
+                status.className = "text-4xl font-black mb-4 text-green-600";
+                desc.innerText = `Calificación: ${finalScore.toFixed(1)}/10. Has demostrado las competencias del módulo IPE necesarias para el sector audiovisual.`;
+            } else {
+                status.innerText = "NO APTO";
+                status.className = "text-4xl font-black mb-4 text-red-600";
+                desc.innerText = `Calificación: ${finalScore.toFixed(1)}/10. Debes trabajar más tu asertividad y comunicación profesional según los Criterios de Evaluación del currículo.`;
+            }
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
